@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KA — Beach Tic-Tac-Toe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow-x: hidden; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1e3a2f;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(
+        to bottom,
+        #87ceeb 0%,
+        #87ceeb 45%,
+        #4fc3f7 45%,
+        #29b6f6 60%,
+        #f5deb3 60%,
+        #f4d08a 100%
+      );
+  }
+
+  /* Sun */
+  body::before {
+    content: '';
+    position: absolute;
+    top: 8%;
+    right: 10%;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff59d 0%, #ffd54f 50%, #ffb300 100%);
+    box-shadow: 0 0 60px rgba(255, 213, 79, 0.8), 0 0 120px rgba(255, 179, 0, 0.4);
+    z-index: 0;
+  }
+
+  /* Clouds */
+  .cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50px;
+    filter: blur(2px);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .cloud::before,
+  .cloud::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50%;
+  }
+  .cloud.c1 { top: 12%; left: 8%; width: 120px; height: 30px; animation: drift 60s linear infinite; }
+  .cloud.c1::before { width: 50px; height: 50px; top: -20px; left: 15px; }
+  .cloud.c1::after { width: 40px; height: 40px; top: -15px; right: 20px; }
+  .cloud.c2 { top: 20%; left: 55%; width: 90px; height: 25px; animation: drift 75s linear infinite reverse; }
+  .cloud.c2::before { width: 40px; height: 40px; top: -15px; left: 10px; }
+  .cloud.c2::after { width: 35px; height: 35px; top: -12px; right: 15px; }
+
+  @keyframes drift {
+    0% { transform: translateX(-50px); }
+    100% { transform: translateX(calc(100vw + 150px)); }
+  }
+
+  /* Palm tree */
+  .palm {
+    position: absolute;
+    bottom: 0;
+    left: 2%;
+    font-size: 180px;
+    z-index: 0;
+    pointer-events: none;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2));
+    transform-origin: bottom center;
+    animation: sway 4s ease-in-out infinite;
+  }
+  .palm.right {
+    left: auto;
+    right: 2%;
+    font-size: 150px;
+    animation-delay: -2s;
+    transform: scaleX(-1);
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+  .palm.right {
+    animation: sway-right 4s ease-in-out infinite;
+  }
+  @keyframes sway-right {
+    0%, 100% { transform: scaleX(-1) rotate(-2deg); }
+    50% { transform: scaleX(-1) rotate(2deg); }
+  }
+
+  /* Seagulls */
+  .seagull {
+    position: absolute;
+    font-size: 24px;
+    z-index: 0;
+    pointer-events: none;
+    animation: fly 25s linear infinite;
+  }
+  .seagull.s1 { top: 18%; animation-delay: 0s; }
+  .seagull.s2 { top: 25%; font-size: 18px; animation-delay: -12s; animation-duration: 30s; }
+  @keyframes fly {
+    0% { left: -40px; transform: translateY(0); }
+    25% { transform: translateY(-10px); }
+    50% { transform: translateY(5px); }
+    75% { transform: translateY(-8px); }
+    100% { left: calc(100vw + 40px); transform: translateY(0); }
+  }
+
+  .game {
+    position: relative;
+    z-index: 2;
+    background: rgba(255, 248, 225, 0.92);
+    backdrop-filter: blur(8px);
+    border: 3px solid #d7b377;
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow:
+      0 20px 50px rgba(139, 90, 43, 0.35),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+    max-width: 420px;
+    width: 100%;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2.4rem;
+    margin-bottom: 4px;
+    letter-spacing: 3px;
+    color: #c97a3e;
+    text-shadow: 2px 2px 0 rgba(255,255,255,0.6);
+    font-weight: 800;
+  }
+  .subtitle {
+    text-align: center;
+    opacity: 0.75;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    color: #6b4423;
+    font-style: italic;
+  }
+  .status {
+    text-align: center;
+    font-size: 1.15rem;
+    margin-bottom: 16px;
+    min-height: 1.6em;
+    font-weight: 600;
+    color: #2e5d4e;
+  }
+  .scoreboard {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+    background: linear-gradient(to bottom, #fff3d4, #ffe9b8);
+    border: 2px solid #d7b377;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .score {
+    text-align: center;
+  }
+  .score .label {
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+  .score.K .label { color: #e85d3a; }
+  .score.A .label { color: #0288d1; }
+  .score .value {
+    font-size: 1.3rem;
+    margin-top: 2px;
+    color: #6b4423;
+    font-weight: 600;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 20px;
+    background: #f4d08a;
+    padding: 8px;
+    border-radius: 16px;
+    border: 2px solid #c19a5b;
+  }
+  .cell {
+    background: linear-gradient(135deg, #fff8e1, #ffecc2);
+    border: 2px solid #d7b377;
+    border-radius: 12px;
+    font-size: 3.5rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .cell:hover:not(.filled) {
+    background: linear-gradient(135deg, #fff3c7, #ffe29a);
+    transform: scale(1.04);
+    box-shadow: 0 4px 12px rgba(193, 154, 91, 0.4);
+  }
+  .cell.K { color: #e85d3a; text-shadow: 2px 2px 0 rgba(255,255,255,0.8); }
+  .cell.A { color: #0288d1; text-shadow: 2px 2px 0 rgba(255,255,255,0.8); }
+  .cell.win {
+    background: linear-gradient(135deg, #fff59d, #ffd54f) !important;
+    border-color: #ff9800;
+    animation: pulse 0.6s ease-in-out;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+  button {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid #c19a5b;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: linear-gradient(to bottom, #fff3d4, #ffe29a);
+    color: #6b4423;
+  }
+  button:hover {
+    background: linear-gradient(to bottom, #fff8e1, #ffd54f);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(193, 154, 91, 0.4);
+  }
+  button.primary {
+    background: linear-gradient(to bottom, #ffb74d, #ff9800);
+    color: #fff;
+    border-color: #ef6c00;
+  }
+  button.primary:hover {
+    background: linear-gradient(to bottom, #ffa726, #f57c00);
+  }
+
+  /* Falling celebration items */
+  .fall-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 10;
+    overflow: hidden;
+  }
+  .fall-item {
+    position: absolute;
+    top: -60px;
+    font-size: 48px;
+    animation: fall linear forwards;
+    user-select: none;
+  }
+  @keyframes fall {
+    0% {
+      transform: translateY(-10vh) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(110vh) rotate(720deg);
+      opacity: 0.9;
+    }
+  }
+
+  /* Wave decoration at bottom of water */
+  .wave {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(60% - 8px);
+    height: 16px;
+    background:
+      radial-gradient(circle at 10px 8px, transparent 8px, #4fc3f7 8px),
+      radial-gradient(circle at 30px 8px, #29b6f6 8px, transparent 8px);
+    background-size: 40px 16px;
+    opacity: 0.5;
+    z-index: 1;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="seagull s1">🕊️</div>
+  <div class="seagull s2">🕊️</div>
+  <div class="wave"></div>
+  <div class="palm">🌴</div>
+  <div class="palm right">🌴</div>
+
+  <div class="game">
+    <h1>🏖️ K &middot; A 🏖️</h1>
+    <div class="subtitle">Beachside Tic-Tac-Toe</div>
+
+    <div class="scoreboard">
+      <div class="score K">
+        <div class="label">K</div>
+        <div class="value" id="scoreK">0</div>
+      </div>
+      <div class="score">
+        <div class="label" style="font-size:1rem;opacity:0.7;margin-top:10px;color:#6b4423;">Draws</div>
+        <div class="value" id="scoreD">0</div>
+      </div>
+      <div class="score A">
+        <div class="label">A</div>
+        <div class="value" id="scoreA">0</div>
+      </div>
+    </div>
+
+    <div class="status" id="status">K's turn 🌞</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+      <button id="newRound" class="primary">New Round</button>
+      <button id="resetAll">Reset Scores</button>
+    </div>
+  </div>
+
+  <div class="fall-layer" id="fallLayer"></div>
+
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const scoreKEl = document.getElementById('scoreK');
+  const scoreAEl = document.getElementById('scoreA');
+  const scoreDEl = document.getElementById('scoreD');
+  const fallLayer = document.getElementById('fallLayer');
+
+  let board = Array(9).fill('');
+  let startingPlayer = 'K';
+  let currentPlayer = startingPlayer;
+  let gameOver = false;
+  let scores = { K: 0, A: 0, D: 0 };
+  let winningLine = null;
+
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function render() {
+    boardEl.innerHTML = '';
+    board.forEach((val, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (val ? ' filled ' + val : '');
+      cell.textContent = val;
+      cell.dataset.index = i;
+      cell.addEventListener('click', () => handleMove(i));
+      boardEl.appendChild(cell);
+    });
+    if (winningLine) {
+      winningLine.forEach(i => {
+        const cell = boardEl.querySelector(`[data-index="${i}"]`);
+        if (cell) cell.classList.add('win');
+      });
+    }
+  }
+
+  function handleMove(i) {
+    if (gameOver || board[i]) return;
+    board[i] = currentPlayer;
+    const result = checkWin();
+    if (result) {
+      winningLine = result.line;
+      statusEl.textContent = `${result.winner} wins! 🎉`;
+      scores[result.winner]++;
+      updateScores();
+      gameOver = true;
+      rainFor(result.winner);
+    } else if (board.every(c => c)) {
+      statusEl.textContent = "It's a draw! 🤝";
+      scores.D++;
+      updateScores();
+      gameOver = true;
+    } else {
+      currentPlayer = currentPlayer === 'K' ? 'A' : 'K';
+      const icon = currentPlayer === 'K' ? '🌞' : '🌊';
+      statusEl.textContent = `${currentPlayer}'s turn ${icon}`;
+    }
+    render();
+  }
+
+  function checkWin() {
+    for (const line of WIN_LINES) {
+      const [a,b,c] = line;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return { winner: board[a], line };
+      }
+    }
+    return null;
+  }
+
+  function updateScores() {
+    scoreKEl.textContent = scores.K;
+    scoreAEl.textContent = scores.A;
+    scoreDEl.textContent = scores.D;
+  }
+
+  function newRound() {
+    // Alternate who starts each round
+    startingPlayer = startingPlayer === 'K' ? 'A' : 'K';
+    board = Array(9).fill('');
+    currentPlayer = startingPlayer;
+    gameOver = false;
+    winningLine = null;
+    const icon = currentPlayer === 'K' ? '🌞' : '🌊';
+    statusEl.textContent = `${currentPlayer}'s turn ${icon}`;
+    clearRain();
+    render();
+  }
+
+  function resetAll() {
+    scores = { K: 0, A: 0, D: 0 };
+    // Reset so that the next round K starts again (since newRound flips it first)
+    startingPlayer = 'A';
+    updateScores();
+    newRound();
+  }
+
+  // ---- Rain of celebration items ----
+  const EMOJI_SETS = {
+    K: ['🍕'],
+    A: ['🌯', '🐎']
+  };
+
+  function rainFor(winner) {
+    clearRain();
+    const emojis = EMOJI_SETS[winner];
+    const count = 80;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'fall-item';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      const duration = 3 + Math.random() * 4;
+      const delay = Math.random() * 2;
+      const size = 32 + Math.random() * 36;
+      el.style.fontSize = size + 'px';
+      el.style.animationDuration = duration + 's';
+      el.style.animationDelay = delay + 's';
+      el.addEventListener('animationend', () => el.remove());
+      fallLayer.appendChild(el);
+    }
+  }
+
+  function clearRain() {
+    fallLayer.innerHTML = '';
+  }
+
+  document.getElementById('newRound').addEventListener('click', newRound);
+  document.getElementById('resetAll').addEventListener('click', resetAll);
+
+  render();
+</script>
+</body>
+</html>
